@@ -1,237 +1,330 @@
+<div align="center">
+
 # Certificate Agent
 
-**An AI agent that turns hackathon results into animated, verifiable, shareable certificates.**
-Built for HackIndia PS-01 (Workflow Automation): upload a results sheet, get one cinematic certificate per participant, each with a unique ID, a QR code and a public verification page, ready for LinkedIn.
+**Animated, individually unique, instantly verifiable certificates for hackathons and events.**
+Upload a results sheet, get a personalised looping certificate for every participant, each with its own ID, QR code, public verification page and a one-click LinkedIn share.
+
+![Node](https://img.shields.io/badge/node-%E2%89%A520-339933?logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/express-5-000000?logo=express)
+![License](https://img.shields.io/badge/license-MIT-orange)
+![Size](https://img.shields.io/badge/every%20file-%3C%203%20MB-green)
+![Works offline](https://img.shields.io/badge/AI%20key-optional-blue)
+
+<img src="docs/screenshots/preview.gif" alt="Animated certificate: light sweep, glowing border, name, achievement and final rank revealed in sequence" width="300">
+
+*Built for HackIndia, problem statement PS-01: "The Certificate Agent – Animated Achievement & Verification System".*
+
+</div>
 
 ---
 
-## 1. What you get
+## Contents
 
-| PS requirement | How this project does it |
+- [What it does](#what-it-does)
+- [Screenshots](#screenshots)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Using it](#using-it)
+- [How it works](#how-it-works)
+- [The 3 MB size gate](#the-3-mb-size-gate)
+- [Verification and security](#verification-and-security)
+- [Where AI is used](#where-ai-is-used)
+- [API reference](#api-reference)
+- [Project structure](#project-structure)
+- [Deployment](#deployment)
+- [Honest limitations](#honest-limitations)
+- [Credits and license](#credits-and-license)
+
+## What it does
+
+| Requirement from the problem statement | How it is met |
 |---|---|
-| Personalised certificate | Name, tier, rank, track, team, project, a one-line citation and a unique design for every person |
-| Left-to-right light sweep | A holographic orange-to-green band sweeps across the card (winners get a second sweep) |
-| Glowing border | The border draws itself, glows, and a bright comet travels around it |
-| Flowing gradients | Background gradient and colour blobs drift continuously and loop |
-| Sequential reveal | Border, header, badge pop, name reveal, tier, citation, rank count-up, footer, sweep |
-| Name, tier, event, unique ID | All on every certificate |
-| QR + public verification page | QR on the certificate opens `/verify/<ID>` (no login) |
-| Bulk generation | CSV or Excel, up to 5,000 rows, background render queue with live progress |
-| One-click download | MP4, animated WebP, GIF, PNG, PDF, credential JSON, plus a ZIP of everything |
-| LinkedIn sharing | Share dialog with AI caption, "Add to profile" link, video download, and phone share sheet |
-| File size under 3 MB | MP4 is re-encoded automatically until it fits. Measured on 37 certificates: MP4 1.06 to 1.44 MB, largest file of any format 1.79 MB |
-| HackIndia orange and green, not only dark | Light premium theme by default, dark theme available per certificate or per tier |
-| Smooth looping | The video loops seamlessly (the last frame matches the first to within a few colour levels, checked by `scripts/loop-check.js`) |
-| Unique visual identity | Background pattern, colours, badge and fingerprint are derived from each certificate's ID |
+| Personalised, animated certificate | An 8-second seamless loop: left-to-right light sweep, glowing animated border, animated gradient, then name, achievement and final rank revealed one after another |
+| Unique verification ID + QR code | IDs like `HI26-WIN-XXXX-XXXX-C` with a check character, an HMAC signature and a QR code printed on every certificate |
+| Public verification page | `/verify/<ID>` shows live status: valid, revoked, tampered, not found or malformed. No personal data such as email is shown |
+| Bulk generation | Upload CSV or Excel. A two-lane queue renders stills first (about 30 s for 37 certificates), then the videos |
+| One-click download | MP4, animated WebP, GIF, PNG, PDF, and a ZIP of everything organised by tier |
+| LinkedIn sharing | Share link, "Add to profile" deep link, AI-written caption, MP4 download and the native Web Share sheet |
+| File size under 3 MB | A render pipeline with a size gate. The MP4s in the demo run are 1.06 to 1.44 MB |
+| HackIndia orange and green, not only dark | Light and dark themes, both built on the brand colours |
+| Smooth loop | Frame 0 and the last frame match to within 6/255, checked by a script |
 
-### What makes it different
+### Beyond the brief
 
-1. **One renderer for everything.** `src/certificate.js` draws the certificate as a function of time. The browser calls it every frame for the live view and the server calls it for every video frame, so what people see online is exactly what is in the MP4, PNG and PDF.
-2. **A real agent, not a template.** It maps messy columns, fixes casing, flags duplicates and bad emails, strips markup and prompt-injection text, assigns tiers, writes citations, and takes plain-English commands. Dangerous actions (revoke, email everyone) always wait for your confirmation.
-3. **Works with or without OpenAI.** Every AI feature has a rule-based fallback, so the demo never breaks if the key or the credits run out.
-4. **AI guardrails.** Citations may only use the facts in the spreadsheet row, and any sentence containing a number that is not in those facts is rejected. Spreadsheet cells are treated as data, never as instructions.
-5. **Verification you can trust.** The ID ends in a check character that catches typos, every record is HMAC-signed, status is checked live on every visit, and revoking flips the public page to "Revoked" immediately.
-6. **LinkedIn done honestly.** LinkedIn cannot play animations from a link, so the share dialog gives you the three things that actually work together: a caption, the small MP4 to attach, and a pre-filled Licenses and certifications link.
-7. **Hindi and other scripts.** Devanagari names and text are drawn as shaped vector outlines, so conjuncts render correctly.
-8. **Previews are instant, videos render in the background.** Gallery thumbnails, link-preview cards and verification pages appear within seconds; the animated files fill in behind.
+- **Every certificate looks different.** A PRNG seeded by the ID chooses one of 5 background patterns (guilloche, rays, wave lines, constellation, hex grid), 4 palettes, 5 badge styles and an identicon fingerprint. Tier colours stay constant so rank is still readable at a glance.
+- **An agent that reads messy spreadsheets.** It maps columns, spots duplicates, bad emails and empty names, and shows you a review before anything is generated.
+- **Chat control.** Ask it "show all winners", "regenerate Rohan's certificate" or "email everyone". Risky actions (revoke, email all) wait for your Confirm click.
+- **Hindi and other Devanagari names** render correctly, shaped with fontkit and drawn as vector outlines.
+- **Works with no API key.** Every AI feature has a rule-based fallback.
+- **Open Badges-style credential JSON** for each certificate.
+- **Insights tab** with the file-size proof, views, downloads, shares, AI token counts and an audit log.
 
----
+## Screenshots
 
-## 2. Set it up on your PC (step by step)
+<table>
+<tr>
+<td width="50%"><b>Dashboard and gallery</b><br><img src="docs/screenshots/01-dashboard-gallery.png" alt="Dashboard with stats and certificate gallery"></td>
+<td width="50%"><b>Import review by the agent</b><br><img src="docs/screenshots/05-import-agent-review.png" alt="Import review showing detected problems"></td>
+</tr>
+<tr>
+<td><b>Live animated certificate</b><br><img src="docs/screenshots/02-certificate-modal.png" alt="Certificate modal playing the live animation"></td>
+<td><b>Ask the agent</b><br><img src="docs/screenshots/03-agent-chat.png" alt="Agent chat"></td>
+</tr>
+<tr>
+<td><b>Public verification page</b><br><img src="docs/screenshots/06-verification-page.png" alt="Public verification page"></td>
+<td><b>LinkedIn share dialog</b><br><img src="docs/screenshots/07-linkedin-share-dialog.png" alt="LinkedIn share dialog"></td>
+</tr>
+<tr>
+<td><b>Insights and file-size proof</b><br><img src="docs/screenshots/04-insights-size-proof.png" alt="Insights tab"></td>
+<td><b>Revoked certificate</b><br><img src="docs/screenshots/10-revoked-page.png" alt="Revoked certificate page"></td>
+</tr>
+<tr>
+<td><b>Dark theme</b><br><img src="docs/screenshots/08-dark-theme.png" alt="Dark theme"></td>
+<td><b>Mobile</b><br><img src="docs/screenshots/09-mobile.png" alt="Mobile verification page" width="260"></td>
+</tr>
+</table>
 
-You need **Node.js 20 or newer** and about 600 MB of disk space. Nothing else: FFmpeg, fonts and the image libraries come with `npm install`.
+## Quick start
 
-### Step 1: Install Node.js
-1. Go to https://nodejs.org and download the **LTS** version for your system. Run the installer with the default options.
-2. Open a terminal (Windows: search for **PowerShell**; Mac: **Terminal**).
-3. Check it worked:
-   ```
-   node -v
-   ```
-   You should see `v20` or higher.
+Requirements: **Node.js 20 or newer**. No database, no system ffmpeg, no browser. Everything needed is installed by npm.
 
-### Step 2: Get the project
-Unzip `certificate-agent.zip` somewhere easy, for example `C:\hackathon\certificate-agent` or `~/certificate-agent`. In the terminal, go into that folder:
-```
-cd C:\hackathon\certificate-agent
-```
+```bash
+git clone https://github.com/<your-username>/certificate-agent.git
+cd certificate-agent
 
-### Step 3: Create your settings file
-Copy the template to a real settings file.
+cp .env.example .env        # Windows: copy .env.example .env
+# edit .env: set ADMIN_PASSWORD and CERT_SECRET (see Configuration)
 
-- Windows (PowerShell): `copy .env.example .env`
-- Mac or Linux: `cp .env.example .env`
-
-Open `.env` in any text editor and set at least these:
-```
-ADMIN_PASSWORD=choose-a-password
-CERT_SECRET=type-a-long-random-sentence-here
-```
-`CERT_SECRET` signs every certificate. Choose it once and never change it after you have issued certificates, or older certificates will show a failed integrity check.
-
-### Step 4: Install
-```
-npm install
-```
-This takes one to three minutes the first time.
-
-### Step 5: Check everything works
-```
-npm test
-```
-You should see `13 checks passed`. This tests ID checking, signatures, the spreadsheet cleaner, the AI guardrails and the agent, using a built-in fake OpenAI, so it needs no internet and no key.
-
-### Step 6: Start it
-```
-npm start
-```
-Leave this window open. You will see the addresses:
-- **Admin dashboard:** http://localhost:3000/admin (sign in with your `ADMIN_PASSWORD`)
-- **Public verification page:** http://localhost:3000/verify
-
-### Step 7: Make your first certificates
-1. Click **+ New event** and fill in the name, date and location.
-2. Optional: **Upload logo** (the official HackIndia logo).
-3. On **Import results**, click **Try the sample (39 messy rows)**, or drop in your own CSV or Excel file.
-4. Review the agent's work: matched columns, the fixes it made, the tier rules, and the editable table. Change anything you like.
-5. Click **Generate N certificates**.
-6. In **Certificates**, previews appear in seconds and animations fill in behind with a progress bar. Click any card to watch the live animation.
-7. Open **Open page** on a card to see what the participant sees. Click **Share on LinkedIn** there to try the sharing flow.
-
-### Step 8 (optional): Test the QR code from your phone
-A QR code contains the address it was generated with, so set the address **before** generating certificates.
-1. Connect your phone to the same Wi-Fi as your PC.
-2. Find your PC's local address (Windows: `ipconfig`, look for IPv4, for example `192.168.1.20`; Mac: `ipconfig getifaddr en0`).
-3. In `.env` set `BASE_URL=http://192.168.1.20:3000`, then stop the server (Ctrl+C) and run `npm start` again.
-4. Allow Node through the firewall if Windows asks.
-5. Generate your certificates and scan the QR code on screen with your phone.
-
-If you change `BASE_URL` after generating, click **Re-render all** so the QR codes are rebuilt.
-
-To demo from anywhere, a tunnel such as `cloudflared` or `ngrok` gives you a public https address. Put it in `BASE_URL` before generating.
-
-### Step 9 (optional): Turn on OpenAI
-In `.env`:
-```
-OPENAI_API_KEY=sk-...your key...
-OPENAI_MODEL=gpt-4o-mini
-```
-Restart. The sidebar now says "AI on". The AI is used for: matching unusual column names, writing the one-line citation for each person, writing LinkedIn captions, and understanding free-form agent chat. The **Insights** tab shows calls and tokens used. Each citation request covers 12 people, so the cost for a large event is small; check OpenAI's price page for your model.
-
-### Step 10 (optional): Send real emails
-Leave `SMTP_URL` empty to save emails as files in `data/outbox` (good for demos). To really send, set for example for Gmail with an app password:
-```
-SMTP_URL=smtps://yourname%40gmail.com:your-app-password@smtp.gmail.com:465
-MAIL_FROM=HackIndia <yourname@gmail.com>
-```
-(`@` in the username is written `%40`.)
-
-### Speed settings
-Each animation takes roughly 15 to 20 seconds of one CPU core to render. Set `RENDER_WORKERS` in `.env` to the number of CPU cores minus one (for example `3` on a 4-core laptop). Stills, previews and verification pages do not wait for videos.
-
-### Load the demo data without clicking
-Stop the server (Ctrl+C), then run `npm run seed`. It creates the "HackIndia 2026 Grand Finale" event from the sample file and waits until every animation is rendered. Then run `npm start`.
-
----
-
-## 3. Using it
-
-**Agent chat (Ask the agent tab)** understands requests such as:
-- `make finalists green-forward`
-- `make winners dark with a laurel badge`
-- `make participants light with hex pattern`
-- `show all finalists`, `find Priya`
-- `how many are rendered?`
-- `write a formal caption for HI26-WIN-XXXX-XXXX-X`
-- `revoke HI26-FIN-XXXX-XXXX-X because plagiarism` (asks you to confirm)
-- `send emails to everyone` (asks you to confirm)
-
-**Deleting things:** open the event and click **Delete event** (top right). It asks for confirmation and, if the event has certificates, for you to type its name. This removes the certificates, their files and their verification pages for good, so old QR codes will say "not found". To withdraw a single certificate without deleting it, open it and click **Revoke** (it can be restored).
-
-**Exports:** the **Download ZIP** button gives one folder per tier with MP4, PNG and PDF for each person plus `links.csv`. **Links CSV** gives name, email, ID and verify URL for a mail merge.
-
-**Tier rules:** by default rank 1 is Winner, 2 First runner-up, 3 Second runner-up, up to 10 Finalist, everyone else Participant. Change them on the import screen. A `tier` or `special award` column in your file overrides the rules.
-
-**Styles:** palettes `saffron_wave`, `emerald_dawn`, `gold_ember`, `tricolor_mist`; patterns `guilloche`, `rays`, `wave_lines`, `constellation`, `hex_grid`; badges `rosette`, `star`, `hex`, `shield`, `laurel`; themes `light`, `dark`.
-
----
-
-## 4. How it works
-
-```
-results.csv / .xlsx
-      |
-      v
- importer.js ──> ai.js (column mapping, citations)      rules fallback if no key
-      |           cleaning, duplicate and injection checks
-      v
- service.js ──> ids.js (ID with check character, HMAC signature)
-      |           store.js (data/db.json)
-      v
- queue.js ──> worker.js ──> certificate.js (frame at time t, SVG)
-                  |            raster.js (resvg, fonts bundled)
-                  v            encode.js (ffmpeg, size gate)
-         data/media/<ID>/cert.mp4 .png .pdf .webp .gif og.png
-      |
-      v
- server.js ──> /admin (dashboard)   /verify/<ID> (public page)   /m/<ID>/<file> (downloads)
+npm install                 # about 10 seconds
+npm test                    # 13 self-checks, should all pass
+npm start                   # http://localhost:3000
 ```
 
-| File | Job |
+Open <http://localhost:3000/admin>, sign in, create an event and click **Try the sample**. The bundled `sample/results.csv` has 39 deliberately messy rows (Hindi names, duplicates, a bad email, an empty name, a prompt-injection string); 37 are usable.
+
+To load a ready-made demo instead: `npm run seed`.
+
+## Configuration
+
+Copy `.env.example` to `.env`. Only the first four matter for a normal run.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `3000` | HTTP port |
+| `BASE_URL` | `http://localhost:3000` | Public address. It is printed in QR codes and share links, so **set it to your real domain** when deployed |
+| `ADMIN_PASSWORD` | (set one) | Password for `/admin` |
+| `CERT_SECRET` | (set one) | Secret used to sign certificates. **Changing it invalidates every existing certificate**, so keep it stable and private |
+| `ORG_NAME` | `HackIndia` | Organisation name on certificates |
+| `OPENAI_API_KEY` | empty | Optional. Enables the AI features; leave empty to use the fallbacks |
+| `OPENAI_MODEL` | `gpt-4o-mini` | Model used for AI features |
+| `SMTP_URL` | empty | e.g. `smtps://user:pass@smtp.example.com`. If empty, emails are saved as `.eml` files in `data/outbox` |
+| `MAIL_FROM` | | Sender address |
+| `LINKEDIN_ORG_ID` | empty | Optional. Makes "Add to profile" link the certificate to your LinkedIn organisation page |
+| `RENDER_WORKERS` | CPU cores - 1 (max 6) | Parallel render workers |
+| `VIDEO_WIDTH` | `720` | Video width in pixels |
+| `VIDEO_FPS` | `30` | Video frame rate |
+| `DATA_DIR` | `./data` | Where the database and rendered media are stored |
+
+Never commit `.env`. It is already in `.gitignore`.
+
+## Using it
+
+1. **Create an event.** Name, tagline, date, location, ID prefix, light or dark theme, optional logo.
+2. **Import results.** Drop in a CSV or XLSX. Typical columns are name, email, rank or position, track, team, project. The agent maps them even when headings differ.
+3. **Review.** Fix or skip flagged rows, then **Generate**. Stills appear first, then the animations.
+4. **Share.** Open a certificate to preview it live, copy its public link, download any format, or email everyone.
+5. **Manage.** Revoke or restore a certificate, re-render after a style change, export the ZIP or links CSV, delete an event (you must type its name to confirm).
+
+### Agent commands (Ask the agent tab)
+
+| Say | What happens |
 |---|---|
-| `src/certificate.js` | The design and the whole animation timeline. Runs in the browser and on the server |
-| `src/encode.js` | Frames to MP4, then WebP and GIF on demand, automatic size gate under 3 MB, PDF, OG card |
-| `src/ids.js` | Verification IDs, check character, HMAC signatures |
-| `src/importer.js` | CSV and Excel reading, cleaning, tier assignment, issue list |
-| `src/ai.js` | All OpenAI calls, with guardrails and fallbacks |
-| `src/agent.js` | The organiser agent and its tools, approval gates |
-| `src/service.js` | Business logic shared by the dashboard and the agent |
-| `src/pages.js` | Public verification page with Open Graph and structured data |
-| `public/admin.*` | The organiser dashboard |
-| `scripts/` | `selftest.js`, `loop-check.js`, `seed.js`, preview helpers |
+| "how many are rendered?" | Event statistics |
+| "show all winners" / "find Rohan" | Searches certificates |
+| "make winners dark with a laurel badge" / "make finalists green-forward" | Restyles one tier (or everyone) and re-renders it |
+| "regenerate HI26-WIN-..." | Re-renders one certificate |
+| "write a LinkedIn caption for HI26-..." | Drafts a caption (add "formal" or "short" to change tone) |
+| "revoke HI26-..." | Asks you to confirm first |
+| "email everyone" | Asks you to confirm first |
 
-**The 3 MB guarantee.** The video is encoded with a bitrate cap sized for under 2.6 MB. If a file still comes out larger than about 2.9 MB, it is re-encoded with a ladder of lower quality and resolution until it fits. WebP and GIF have their own ladders. The **Insights** tab shows the largest file and the average MP4 size.
+Without an API key the agent understands these common phrases through rules. With a key it handles free-form requests using tool calling.
 
----
+## How it works
 
-## 5. Rehearse the demo (5 minutes)
+```mermaid
+flowchart LR
+  A[CSV / XLSX] --> B[Importer + AI mapping<br/>clean, dedupe, validate]
+  B --> C[(JSON store)]
+  C --> D[Certificate spec<br/>ID + HMAC + seeded style]
+  D --> E[Shared SVG renderer<br/>pure function of spec and time]
+  E -->|browser| F[Live animation<br/>admin and verify page]
+  E -->|server| G[resvg raster frames]
+  G --> H[ffmpeg x264 MP4]
+  H --> I[Size gate under 3 MB]
+  I --> J[WebP / GIF on demand]
+  D --> K[Public verify page<br/>QR, OG tags, JSON-LD]
+```
 
-1. **Problem (30 s):** show a plain PDF certificate. "Nobody shares this, and anyone can edit it."
-2. **Upload (45 s):** drop the messy sample. Point at the fixed casing, the skipped duplicate, the stripped script text, the invalid email.
-3. **Agent (45 s):** type `make finalists green-forward`, then `make winners dark with a laurel badge`.
-4. **Generate (45 s):** click Generate. Previews appear at once. Open the Insights tab: every file under 3 MB.
-5. **Participant (60 s):** open a verification page on your phone, watch the reveal, tap **Share on LinkedIn**, show the caption and the add-to-profile link.
-6. **Trust (45 s):** scan the QR from another screen. Then revoke that certificate and refresh: red "Revoked" banner. Enter a wrong ID to show the typo detection.
-7. **Close (15 s):** "Minutes instead of days. Unique, verifiable and made to be shared."
+The key design choice is **one renderer for everything**. `src/certificate.js` is a pure function of `(spec, t)` that returns an SVG for time `t`. The browser calls it on every animation frame for the live view. The server calls it 240 times (8 s at 30 fps), rasterises each frame with resvg and pipes raw pixels straight into ffmpeg. What you see on screen and what you download are the same picture, and a certificate always loops because `t = 0` and `t = 8` produce the same frame.
 
-Keep a screen recording as a backup in case the venue Wi-Fi fails.
+Rendering runs in child-process workers through a two-lane queue (stills before video). Unfinished jobs resume after a restart.
 
----
+## The 3 MB size gate
 
-## 6. Honest limits (say these before a judge asks)
+Rendering happens once; size control never re-renders.
 
-- **AI features were tested against a mock OpenAI server, not a live key**, because no key was available while building. Run it once with your key before the demo. If the model's answer is ever unusable, the app falls back to its rule-based version.
-- **LinkedIn cannot autoplay an animation from a link.** The app gives you the best available combination (caption, small MP4, add-to-profile link). LinkedIn's add-to-profile parameters can change, so test it once with a real account.
-- **The credential JSON is Open Badges 3.0 style with an HMAC integrity value**, not a W3C Data Integrity signature. It is honest about this inside the file.
-- **Data is stored in one JSON file** (`data/db.json`). That is fine for thousands of certificates and one organiser. For a multi-organiser service, swap in Postgres.
-- **One admin password**, no user accounts.
-- **Render speed** is roughly 15 to 20 seconds of CPU per animation. A 500-person event needs about 35 minutes with 4 workers. Previews and verification pages are available immediately.
-- Tested in Chromium. Check your own phone browser once.
+1. The MP4 is encoded with a bitrate cap derived from a 2.6 MB budget.
+2. If it is still too big, it is re-encoded down a ladder of quality and resolution until it fits.
+3. WebP and GIF are created from the cached MP4 the first time someone downloads them, each with its own quality ladder.
+4. The Insights tab reports the largest file of any format. In the demo run it shows 2.62 MB (a GIF), under the 3 MB limit.
 
-## 7. Troubleshooting
+## Verification and security
 
-| Problem | Fix |
+- **ID format:** `HI26-WIN-ACKM-PNP4-Q`: prefix, tier, 8 random Crockford base32 characters and a check character. A typo is caught immediately and reported as "bad format" rather than "not found".
+- **Signature:** each record is signed with HMAC-SHA256 using `CERT_SECRET`. If the stored data is altered, the page shows **tampered**.
+- **Revocation:** revoked certificates stay on record and the public page says so, with the reason.
+- **No personal data** on public pages. Emails are masked in the admin.
+- **Input hardening:** the importer strips HTML tags and known prompt-injection phrases; values are length-limited and escaped on output; the AI cannot add facts, because citations containing numbers that are not in the source row are rejected.
+- **Admin protection:** signed-cookie session, in-memory rate limiting on login and public endpoints, upload limits.
+- **Approval gates:** the agent cannot revoke or mass-email without your Confirm click.
+- **Audit log** of admin and agent actions.
+
+## Where AI is used
+
+Optional. Set `OPENAI_API_KEY` to enable. Each feature falls back to rules if there is no key or a call fails.
+
+| Feature | With a key | Without a key |
+|---|---|---|
+| Column mapping on import | Model proposes the mapping with structured output | Header-name heuristics |
+| Achievement citation | Model writes a one-line citation, validated against the row's facts | Template sentence |
+| LinkedIn caption | Model drafts a post | Template caption |
+| Agent chat | Tool calling with the eight tools below | Rule-based command matching |
+
+Agent tools: `find_certificates`, `event_stats`, `set_style`, `regenerate`, `revoke_certificate` (needs approval), `restore_certificate`, `email_all` (needs approval), `write_caption`.
+
+## API reference
+
+Admin routes require the login cookie.
+
+<details>
+<summary><b>Admin API</b></summary>
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/api/login`, `/api/logout` | Session |
+| GET | `/api/me` | Current session |
+| GET, POST | `/api/events` | List or create events |
+| GET, PATCH, DELETE | `/api/events/:id` | Read, update or delete an event |
+| POST, DELETE | `/api/events/:id/logo` | Upload or remove logo |
+| POST | `/api/events/:id/import` | Upload a results file for review |
+| POST | `/api/events/:id/import-sample` | Load the bundled sample |
+| POST | `/api/events/:id/commit` | Generate certificates from the reviewed import |
+| GET | `/api/events/:id/progress` | Render progress |
+| POST | `/api/events/:id/regenerate-all` | Re-render everything |
+| GET | `/api/events/:id/links.csv` | Name, ID and public link per certificate |
+| GET | `/api/events/:id/export.zip` | All files, one folder per tier |
+| POST | `/api/events/:id/email` | Email all recipients |
+| POST | `/api/certs/:cid/revoke` `restore` `regenerate` `email` `theme` | Per-certificate actions |
+| GET | `/api/audit` | Audit log |
+| POST | `/api/agent`, `/api/agent/confirm` | Chat with the agent, confirm a pending action |
+| GET | `/api/sample.csv` | Download the sample file |
+
+</details>
+
+<details>
+<summary><b>Public routes</b></summary>
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/verify/:id` | Verification page (with OG tags and JSON-LD) |
+| GET | `/api/verify/:id` | Verification result as JSON |
+| GET | `/api/public/:id/spec` | Data used by the live animation |
+| POST | `/api/public/:id/track` | Counts views, downloads and shares |
+| POST | `/api/public/:id/caption` | LinkedIn caption |
+| GET | `/c/:id/credential.json` | Open Badges-style credential |
+| GET | `/m/:id/cert.mp4` `.webp` `.gif` `.png` `.pdf` | Media. Add `?dl=1` to download |
+| GET | `/m/:id/og.png`, `/m/:id/thumb.png` | Link-preview card and thumbnail |
+
+</details>
+
+Example:
+
+```bash
+curl http://localhost:3000/api/verify/HGF26-WIN-ACKM-PNP4-Q
+```
+
+## Project structure
+
+```
+certificate-agent/
+├── src/
+│   ├── server.js        Express app and all routes
+│   ├── certificate.js   Shared SVG renderer (browser and server)
+│   ├── spec.js          Builds a certificate spec: style, palette, badge, pattern
+│   ├── ids.js           ID generation, check character, HMAC
+│   ├── importer.js      CSV/XLSX parsing, cleaning, dedupe, injection stripping
+│   ├── ai.js            OpenAI calls with rule-based fallbacks
+│   ├── agent.js         Tool-calling agent and approval gate
+│   ├── service.js       Business logic (events, certificates, exports)
+│   ├── queue.js         Two-lane render queue with resume
+│   ├── worker.js        Child-process render worker
+│   ├── raster.js        SVG to pixels (resvg)
+│   ├── encode.js        ffmpeg encoding and size gate
+│   ├── textfit.js       Name fitting and Devanagari outlines
+│   ├── pages.js         Server-rendered verification page
+│   ├── mailer.js        SMTP or .eml outbox
+│   ├── store.js         JSON file database
+│   └── config.js        Environment settings
+├── public/              Admin dashboard and verification page (vanilla JS)
+├── assets/fonts/        Sora, Playfair Display, Noto Sans Devanagari
+├── scripts/             selftest, loop-check, seed, render-one, contact-sheet
+├── sample/results.csv   39-row messy demo file
+├── docs/screenshots/    Images used in this README
+├── Dockerfile
+└── .env.example
+```
+
+### Scripts
+
+| Command | Does |
 |---|---|
-| `npm install` fails on `sharp` or `ffmpeg-static` | Check you have internet access and Node 20 or newer; run `npm install` again |
-| Port already in use | Change `PORT` in `.env` and `BASE_URL` to match |
-| QR code opens `localhost` on the phone | Set `BASE_URL` to your PC's Wi-Fi address (Step 8), restart, then **Re-render all** |
-| "Sign in required" after a restart | Sign in again; sessions last 12 hours |
-| Certificates show "failed integrity check" | `CERT_SECRET` in `.env` was changed after issuing. Restore the old value |
-| Animations stay at "rendering" | Look at the terminal for errors; run `npm test`; check disk space |
-| Want a clean slate | Stop the server and delete the `data` folder |
+| `npm start` | Start the server |
+| `npm run dev` | Start with auto-restart on file changes |
+| `npm test` | 13 self-checks: IDs, signatures, import cleaning, render, size gate and more |
+| `npm run seed` | Create a demo event with the sample data |
+| `node scripts/loop-check.js` | Confirm the first and last frames match |
+| `node scripts/render-one.js [tier] [light\|dark]` | Render a single sample certificate for quick checks |
 
-## 8. Deploying for real
+## Deployment
 
-The included `Dockerfile` runs the app anywhere that runs containers. Mount a volume at `/app/data`, set `BASE_URL` to the public https address, and set `ADMIN_PASSWORD`, `CERT_SECRET` and optionally `OPENAI_API_KEY` as environment variables. Put it behind https.
+Any host that runs Node 20+ works. You need persistent storage for `DATA_DIR`, because the database and rendered media live there.
 
-Fonts: Sora, Playfair Display and Noto Sans Devanagari, all under the SIL Open Font License (licence files are in `assets/fonts`). Replace the certificate colours in `src/certificate.js` (`BRAND`) if HackIndia provides an official palette.
+```bash
+docker build -t certificate-agent .
+docker run -d -p 3000:3000 \
+  -e BASE_URL=https://certs.example.com \
+  -e ADMIN_PASSWORD=change-me \
+  -e CERT_SECRET=a-long-random-string \
+  -v certdata:/app/data \
+  certificate-agent
+```
+
+Put it behind HTTPS (Caddy, nginx or your platform's proxy). Back up the `data` folder and keep `CERT_SECRET` the same forever.
+
+Rendering is CPU-heavy: expect roughly 15 to 20 seconds of CPU per animation. In the demo run, 37 certificates on 2 cores had stills in about 30 seconds and the first videos in about 80 seconds.
+
+## Honest limitations
+
+- **LinkedIn cannot autoplay HTML animations.** The share link shows a still preview card; the animated MP4 is downloaded and attached to the post. LinkedIn's add-to-profile parameters may also change.
+- **The credential JSON is Open Badges-style with an HMAC proof**, not a W3C Data Integrity signature, so third-party badge wallets will not verify it cryptographically.
+- **The AI features were tested against a mock OpenAI server**, not a live key. The fallbacks are fully tested. Run it once with your key before relying on them.
+- **Scale:** the JSON database and single admin password suit one organiser and thousands of certificates, not a multi-tenant service.
+- **Tested in Chromium on Linux** only.
+
+## Credits and license
+
+- Fonts: Sora, Playfair Display and Noto Sans Devanagari, all under the SIL Open Font License (licence files are in `assets/fonts/`).
+- Rendering: [resvg](https://github.com/RazrFalcon/resvg), [ffmpeg](https://ffmpeg.org/), [fontkit](https://github.com/foliojs/fontkit), [sharp](https://sharp.pixelplumbing.com/), [pdfkit](https://pdfkit.org/), [qrcode](https://github.com/soldair/node-qrcode), [Express](https://expressjs.com/), [Multer](https://github.com/expressjs/multer), [nodemailer](https://nodemailer.com/), [archiver](https://github.com/archiverjs/node-archiver), [PapaParse](https://www.papaparse.com/), [SheetJS](https://sheetjs.com/), [OpenAI SDK](https://github.com/openai/openai-node).
+
+Released under the [MIT License](LICENSE). Built for HackIndia 2026.
